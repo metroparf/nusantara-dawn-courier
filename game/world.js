@@ -22,6 +22,22 @@ function islandHeight(x, z) {
   return h;
 }
 
+// Procedural grain so flat-shaded surfaces read as textured ground/water.
+function noiseTexture(base, flecks, size) {
+  const c = document.createElement('canvas'); c.width = c.height = size || 256;
+  const ctx = c.getContext('2d'); ctx.fillStyle = base; ctx.fillRect(0, 0, c.width, c.height);
+  let seed = 1234567; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) {
+    ctx.fillStyle = flecks[i % flecks.length];
+    ctx.globalAlpha = .12 + rnd() * .3;
+    ctx.fillRect(rnd() * c.width, rnd() * c.height, 1 + rnd() * 3, 1 + rnd() * 2);
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 function buildSky(scene) {
   scene.fog = new THREE.Fog(0xd9a06b, 900, 5200);
   const skyGeo = new THREE.SphereGeometry(6000, 24, 14);
@@ -36,31 +52,49 @@ function buildSky(scene) {
   const sun = new THREE.Mesh(new THREE.CircleGeometry(260, 40),
     new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false, transparent: true, opacity: .95 }));
   sun.position.set(-2600, 620, -4200); sun.lookAt(0, 200, 0); scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0xbfd9e2, 0x4a5a3a, .95));
-  const light = new THREE.DirectionalLight(0xffc98a, 1.9);
-  light.position.set(-1400, 900, -2200); light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
-  light.shadow.camera.left = -900; light.shadow.camera.right = 900;
-  light.shadow.camera.top = 900; light.shadow.camera.bottom = -900;
+  scene.add(new THREE.HemisphereLight(0xbfd9e2, 0x3d4a30, .55));
+  const light = new THREE.DirectionalLight(0xffc98a, 2.6);
+  light.position.set(-1600, 1100, -2400); light.castShadow = true;
+  light.shadow.mapSize.set(4096, 4096);
+  light.shadow.camera.left = -1100; light.shadow.camera.right = 1100;
+  light.shadow.camera.top = 1100; light.shadow.camera.bottom = -1100;
+  light.shadow.camera.near = 400; light.shadow.camera.far = 5200;
+  light.shadow.bias = -0.0004; light.shadow.normalBias = 2.5; light.shadow.radius = 2;
   scene.add(light);
-  // Low dawn clouds: flattened white puffs drifting over the strait.
-  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xfff1dd, transparent: true, opacity: .82 });
-  for (let i = 0; i < 42; i++) {
+  // Dawn clouds generated per-cloud: sizes from wisps to banks, no two alike.
+  let seed = 987654321; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 64; i++) {
     const cloud = new THREE.Group();
-    const puffs = 3 + (i % 4);
+    const big = rnd();
+    const scale = .35 + big * big * 2.6;               // mostly small, a few huge banks
+    const puffs = 2 + Math.floor(rnd() * 7);
+    const mat = new THREE.MeshLambertMaterial({
+      color: new THREE.Color().setHSL(.07 + rnd() * .03, .45, .82 + rnd() * .14),
+      transparent: true, opacity: .45 + rnd() * .45
+    });
+    let x = 0;
     for (let j = 0; j < puffs; j++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(46 + (j * 23) % 55, 10, 8), cloudMat);
-      puff.position.set(j * 62 - puffs * 28, (j % 3) * 12, (j * 37) % 50 - 25);
-      puff.scale.y = .34; cloud.add(puff);
+      const r = (26 + rnd() * 78) * (1 - Math.abs(j - puffs / 2) / (puffs + 1));
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat);
+      x += r * (0.9 + rnd() * .9);
+      puff.position.set(x, (rnd() - .5) * r * .55, (rnd() - .5) * r * 1.3);
+      puff.scale.set(1 + rnd() * .9, .26 + rnd() * .22, .7 + rnd() * .6);
+      puff.rotation.y = rnd() * Math.PI;
+      cloud.add(puff);
     }
-    cloud.position.set(Math.sin(i * 12.9898) * 2600, 520 + (i * 53) % 260, Math.cos(i * 7.233) * 2600 - 500);
+    cloud.scale.setScalar(scale);
+    cloud.rotation.y = rnd() * Math.PI * 2;
+    const ang = rnd() * Math.PI * 2, dist = 500 + rnd() * 2800;
+    cloud.position.set(Math.cos(ang) * dist, 430 + rnd() * 480, Math.sin(ang) * dist - 500);
     scene.add(cloud);
   }
 }
 
 function buildTerrain(scene) {
+  const seaTex = noiseTexture('#14616e', ['#0d4a56', '#1d7a86', '#2a8a94', '#ffb36b']);
+  seaTex.repeat.set(90, 90);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000, 1, 1),
-    new THREE.MeshPhongMaterial({ color: 0x14616e, shininess: 140, specular: 0xffb36b }));
+    new THREE.MeshPhongMaterial({ map: seaTex, shininess: 160, specular: 0xffb36b }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = 0; sea.receiveShadow = true; scene.add(sea);
 
   const size = 4200, seg = 150;
@@ -73,13 +107,16 @@ function buildTerrain(scene) {
     const x = pos.getX(i), z = pos.getZ(i) - 300, h = islandHeight(x, z);
     pos.setY(i, h); pos.setZ(i, z);
     let c = h < 7 ? sand : h < 55 ? grass : h < 150 ? jungle : h < 235 ? rock : ash;
-    const shade = .92 + ((Math.sin(x * .11) + Math.cos(z * .09)) * .04);
+    const grain = Math.sin(x * .55) * Math.cos(z * .48) + Math.sin((x + z) * .13);
+    const shade = .82 + grain * .09 + ((Math.sin(x * .11) + Math.cos(z * .09)) * .04);
     colors.push(c.r * shade, c.g * shade, c.b * shade);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  land.receiveShadow = true; scene.add(land);
+  const landTex = noiseTexture('#ffffff', ['#d8d8d8', '#b9b9b9', '#8f8f8f', '#e8e2d2']);
+  landTex.repeat.set(160, 160);
+  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: landTex }));
+  land.receiveShadow = true; land.castShadow = true; scene.add(land);
   return sea;
 }
 
