@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nusantara Dawn Courier — Island Mail Flight</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="vignette"></div>
+
+<header id="mission">
+  <div class="mission-kicker">NUSANTARA DAWN COURIER</div>
+  <div id="objective">Fly through ring 1 of 8</div>
+  <div id="mission-meta"><span id="score">SCORE 0</span><span id="timer">00:00</span><span id="rings">RINGS 0/8</span></div>
+</header>
+
+<div id="compass"><div id="compass-tape"></div><div id="compass-needle"></div><div id="heading-readout">000°</div></div>
+
+<aside id="instruments">
+  <div class="gauge"><label>ALTITUDE</label><strong id="altitude">0</strong><span>ft</span></div>
+  <div class="gauge"><label>AIRSPEED</label><strong id="airspeed">0</strong><span>kt</span></div>
+  <div class="gauge"><label>VERT SPEED</label><strong id="vspeed">0</strong><span>ft/min</span></div>
+  <div class="bar-row"><label>THROTTLE</label><div class="bar"><i id="throttle-bar"></i></div><b id="throttle-pct">62%</b></div>
+  <div class="bar-row"><label>FUEL</label><div class="bar fuel"><i id="fuel-bar"></i></div><b id="fuel-pct">100%</b></div>
+  <div class="bar-row"><label>HULL</label><div class="bar hull"><i id="hull-bar"></i></div><b id="hull-pct">100%</b></div>
+  <canvas id="horizon" width="150" height="92"></canvas>
+</aside>
+
+<canvas id="minimap" width="168" height="168"></canvas>
+<div id="target-tag">◎ RING 1 · 0.8 km</div>
+<div id="banner"></div>
+
+<div id="cockpit" hidden>
+  <div class="dash">
+    <div class="dial"><span>ALT</span><b id="dash-alt">0</b></div>
+    <div class="dial big"><span>HDG</span><b id="dash-hdg">000</b></div>
+    <div class="dial"><span>SPD</span><b id="dash-spd">0</b></div>
+    <div class="dash-lights"><i class="on"></i><i class="on amber"></i><i class="on"></i></div>
+  </div>
+</div>
+
+<footer id="controls">
+  <span><b>W/S</b> throttle</span><span><b>↑/↓</b> pitch</span><span><b>A/D</b> bank</span>
+  <span><b>Q/E</b> rudder</span><span><b>Mouse drag</b> steer</span><span><b>C</b> camera</span>
+  <span><b>Space</b> brake</span><span><b>R</b> reset</span><span><b>P</b> pause</span>
+</footer>
+
+<div id="start-card">
+  <h1>Nusantara<br>Dawn Courier</h1>
+  <p>Thread eight mail rings over the archipelago at first light, mind your fuel, then grease the landing on Runway 36.</p>
+  <button id="start-button">Take off — press Enter</button>
+  <small>Keyboard &amp; mouse · works fully offline</small>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="world.js"></script>
+<script src="aircraft.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
