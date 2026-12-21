@@ -236,9 +236,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && state.started) state.cameraMode = 1 - state.cameraMode;
   if (e.code === 'KeyR' && state.started) resetFlight();
   if (e.code === 'KeyP' && state.started) { state.paused = !state.paused; showBanner(state.paused ? 'Paused' : 'Resumed', 1.2); }
+  if (e.code === 'KeyM' && engineAudio) { engineAudio.gain.gain.value = engineAudio.gain.gain.value > 0 ? 0 : .04; showBanner(engineAudio.gain.gain.value > 0 ? 'Sound on' : 'Muted', 1.2); }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; dragging = false; mouseSteer = null; });
 $('start-button').addEventListener('click', startGame);
 let dragging = false;
 addEventListener('pointerdown', e => { if (state.started) dragging = true; });
